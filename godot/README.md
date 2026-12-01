@@ -1,0 +1,52 @@
+# Nordmarka → Godot 4 (testport)
+
+Testport av Battlefield Nordmarka til Godot 4.7.2 for å måle ytelse før et eventuelt plattformvalg.
+Ligger i `godot/` på branchen `godot-port` i Battlefield-Nordmarka; eksportøren leser spillets kode fra repoets `src/`.
+
+## Innhold
+- `exporter/export.mjs` kjører spillets egne generatorer i Node (genWorld, buildLeopard, buildT72, buildTrees) og skriver `project/data/`:
+  høydekart (2048², 2 m, f32), materialkart (innsjø/vei/myr/alpint, RGBA8), 341 171 trær, 3 784 hus, 649 veier, Leopard og T-72 som glTF (tårn og kanon som egne noder).
+- `project/` er Godot-prosjektet: terreng som vertex-forskjøvne biter med 3 LOD-nivåer, trær som MultiMesh i 128 m-ruter med 4 LOD-nivåer,
+  hus som bokser med saltak (MultiMesh) og kollisjon, kjørbar Leopard (CharacterBody3D på HeightMapShape3D), en T-72 utstilt foran startpunktet.
+- `tools/webbench.mjs` kjører web-benchmarken i et eget Chrome-vindu og skriver resultatet.
+
+## Kjøre
+```bash
+~/.local/opt/node-v26.14.0-linux-x64/bin/node godot/exporter/export.mjs        # bare når spillets data/kode har endret seg
+~/.local/opt/Godot_v4.7.2-stable_linux.x86_64 --path godot/project              # spill (Forward+/Vulkan)
+~/.local/opt/Godot_v4.7.2-stable_linux.x86_64 --path godot/project --rendering-method gl_compatibility
+~/.local/opt/Godot_v4.7.2-stable_linux.x86_64 -e --path godot/project           # åpne i editoren
+```
+Styring: WASD kjører, klikk for å fange musen og se rundt (Esc slipper), hjul zoomer, B starter benchmark, F1 skjuler HUD.
+
+Benchmark: `-- --bench` på kommandolinjen (avslutter selv), eller `?bench` i URL-en på web. 40 s kamerasløyfe 6 m over bakken
+i en 500 m sirkel rundt Frognerseteren (skog, hus, åpne felt), de første 4 s telles ikke.
+
+Web: `godot --headless --path godot/project --export-release Web ../build/web/index.html`, så `python3 -m http.server 8060` i `build/web`
+og åpne http://127.0.0.1:8060/. Eksporten er uten tråder, så den trenger ingen spesielle COOP/COEP-headere.
+
+## Terrain3D (standard fra 2026-12-01)
+Terrenget er nå en [Terrain3D](https://github.com/TokisanGames/Terrain3D) 1.1.0-scene: `project/terrain3d.tscn` med data i `project/terrain_data/`
+(4 regioner à 1024², 2 m mellom punktene). Åpne scenen i editoren for å skulpturere og male. `project/tools/build_terrain3d.gd` bygger den på nytt
+fra eksportert høydekart (overskriver redigeringer!): `godot --headless --path godot/project -s res://tools/build_terrain3d.gd`.
+Den gamle, håndlagde terrengløsningen brukes med `-- --oldterrain` eller `?oldterrain`.
+Merk: trær og hus plasseres fortsatt etter det eksporterte høydekartet, så de følger ikke med hvis du flytter mye jord i editoren.
+Web-eksporten bruker nå GDExtension-varianten av templatene (nødvendig for Terrain3D).
+
+## Trær og hus i terrengscenen
+`project/tools/add_world.gd` legger skogen inn i Terrain3D-instanseren (mesh-asset 0 gran, 1 furu, 2 bjørk; LOD-scener i `project/world/tree_*.tscn`)
+og husene som noden `Houses` i `terrain3d.tscn` (ett `world/house.gd`-hus per bygning: bredde, dybde, vegghøyde, takhøyde og farge i inspektøren).
+Terrengredigering beholdes, men kjøres skriptet på nytt erstattes alle trær og hus med de eksporterte.
+Trærne følger bakken når du skulpturerer; for husene finnes knappen «Snap houses to terrain» på `Houses`-noden.
+
+## Realistiske trær (Sketchfab, CC-BY 4.0: må krediteres)
+`project/tools/realistic_trees.gd` setter realistiske modeller inn som nærmeste LOD (0–110 m) i Terrain3D-assetene; spillets egne trær tar over lenger unna.
+Gran (asset 0), bjørk (2) og tre furuer fra et sett (1, 3, 4; furuforekomstene fordeles mellom dem). Modellene ligger i `project/world/sketchfab/`.
+- "Spruce" av evolveduk: https://sketchfab.com/3d-models/spruce-a50a5df3164246a5af97992cec33a143
+- "Birch tree" av evolveduk: https://sketchfab.com/3d-models/birch-tree-aa842dffd9654d33b8b91170ce83c172
+- "Scots Pine Trees Set" av Maksim Batyrev (c3posw01): https://sketchfab.com/3d-models/scots-pine-trees-set-422b961ff3d14e7baa7e9077572b2247
+
+## Landemerker
+`exporter/export.mjs` skriver også `data/props.glb` (spillets buildProps uten husene: hoppbakker, arena, Tryvannstårnet, kapell, Frognerseteren,
+heis, Holmenkollbanen, master, lykter, skilt, steiner) og `data/colliders.json`. `project/tools/add_landmarks.gd` legger dem inn som noden
+`Landmarks` i `terrain3d.tscn`, med kollisjon. Skjermbilde fra et bestemt sted: `-- --shot=fil.png --cam=x,z,høyde,yaw,pitch` (grader).
