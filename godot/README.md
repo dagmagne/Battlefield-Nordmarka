@@ -18,6 +18,7 @@ Ligger i `godot/` på branchen `godot-port` i Battlefield-Nordmarka; eksportøre
 ~/.local/opt/Godot_v4.7.2-stable_linux.x86_64 -e --path godot/project           # åpne i editoren
 ```
 Styring: WASD kjører, klikk for å fange musen og se rundt (Esc slipper), hjul zoomer, B starter benchmark, F1 skjuler HUD.
+Drone (fritt kamera): F slår av og på. WASD flyr, Space/C opp/ned, Shift ×4, musehjulet stiller farten (2–400 m/s), R flytter tanksen hit.
 
 Benchmark: `-- --bench` på kommandolinjen (avslutter selv), eller `?bench` i URL-en på web. 40 s kamerasløyfe 6 m over bakken
 i en 500 m sirkel rundt Frognerseteren (skog, hus, åpne felt), de første 4 s telles ikke.

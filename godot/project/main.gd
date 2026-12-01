@@ -1,6 +1,8 @@
 extends Node3D
 # Nordmarka test port: loads the data written by godot-port/exporter/export.mjs and builds terrain, forest, houses and a drivable Leopard.
 # Controls: W/S drive, A/D steer, mouse orbits the camera (click to capture, Esc releases), B starts the benchmark, F1 toggles the HUD.
+# F toggles the drone: a free camera for exploring the map. WASD fly, Space / C up / down, Shift fast, mouse wheel sets the speed,
+# R puts the tank under the drone.
 # Benchmark: `--bench` after `--` on the command line (desktop; quits when done) or `?bench` in the URL (web).
 
 const TREE_CHUNK := 128.0
@@ -26,6 +28,10 @@ var cam_pitch := -0.25
 var cam_dist := 14.0
 var speed := 0.0
 
+var drone := false
+var drone_speed := 40.0 # m/s, mouse wheel x1.25
+var drone_yaw := 0.0
+var drone_pitch := -0.2
 var hud: Label
 var hud_t := 0.0
 var bench_on := false
@@ -287,17 +293,36 @@ func _enemy() -> void:
 func _unhandled_input(ev: InputEvent) -> void:
 	if ev is InputEventMouseButton and ev.pressed:
 		if ev.button_index == MOUSE_BUTTON_LEFT: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-		elif ev.button_index == MOUSE_BUTTON_WHEEL_UP: cam_dist = max(6.0, cam_dist * 0.9)
-		elif ev.button_index == MOUSE_BUTTON_WHEEL_DOWN: cam_dist = min(60.0, cam_dist * 1.1)
+		elif ev.button_index == MOUSE_BUTTON_WHEEL_UP:
+			if drone: drone_speed = min(400.0, drone_speed * 1.25)
+			else: cam_dist = max(6.0, cam_dist * 0.9)
+		elif ev.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			if drone: drone_speed = max(2.0, drone_speed / 1.25)
+			else: cam_dist = min(60.0, cam_dist * 1.1)
+	elif ev is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and drone:
+		drone_yaw -= ev.relative.x * 0.003; drone_pitch = clamp(drone_pitch - ev.relative.y * 0.003, -1.5, 1.5)
 	elif ev is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		cam_yaw -= ev.relative.x * 0.004; cam_pitch = clamp(cam_pitch - ev.relative.y * 0.004, -1.2, 0.4)
 	elif ev is InputEventKey and ev.pressed and not ev.echo:
 		if ev.keycode == KEY_ESCAPE: Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		elif ev.keycode == KEY_B and not bench_on: _bench_start()
 		elif ev.keycode == KEY_F1: hud.visible = not hud.visible
+		elif ev.keycode == KEY_F and not bench_on:
+			drone = not drone
+			if drone: # take off from the chase camera
+				drone_yaw = cam.rotation.y; drone_pitch = cam.rotation.x
+				cam.position.y += 3.0
+		elif ev.keycode == KEY_R and drone: # bring the tank here
+			var p := cam.position
+			tank.position = Vector3(p.x, height_at(p.x, p.z) + 1.0, p.z); tank.rotation.y = drone_yaw; tank.velocity = Vector3.ZERO; speed = 0.0
+			cam_yaw = drone_yaw
 
 func _physics_process(dt: float) -> void:
 	if bench_on: return
+	if drone: # the tank stands still while the drone flies
+		tank.velocity = Vector3(0, tank.velocity.y - 9.81 * dt, 0) if not tank.is_on_floor() else Vector3.ZERO
+		tank.move_and_slide(); speed = 0.0
+		return
 	var thr := Input.get_action_strength("fwd") - Input.get_action_strength("back")
 	var steer := Input.get_action_strength("left") - Input.get_action_strength("right")
 	var vmax := 18.0 if thr >= 0 else 6.0
@@ -340,6 +365,15 @@ func _shot(dt: float) -> void:
 
 func _process(dt: float) -> void:
 	if bench_on: _bench_step(dt)
+	elif drone:
+		cam.rotation = Vector3(drone_pitch, drone_yaw, 0)
+		var b := cam.global_transform.basis
+		var mv := -b.z * (Input.get_action_strength("fwd") - Input.get_action_strength("back")) + b.x * (Input.get_action_strength("right") - Input.get_action_strength("left"))
+		if Input.is_key_pressed(KEY_SPACE): mv.y += 1.0
+		if Input.is_key_pressed(KEY_C): mv.y -= 1.0
+		var v := drone_speed * (4.0 if Input.is_key_pressed(KEY_SHIFT) else 1.0)
+		cam.position += mv.limit_length(1.0) * v * dt
+		cam.position.y = max(cam.position.y, height_at(cam.position.x, cam.position.z) + 1.0)
 	else:
 		# turret turns towards the camera direction at 40 deg/s
 		var want := wrapf(cam_yaw - tank.rotation.y, -PI, PI)
@@ -360,7 +394,7 @@ func _process(dt: float) -> void:
 			RenderingServer.viewport_get_measured_render_time_gpu(get_viewport().get_viewport_rid()),
 			RenderingServer.viewport_get_measured_render_time_cpu(get_viewport().get_viewport_rid()) + RenderingServer.get_frame_setup_time_cpu(),
 			tank.position.x, tank.position.z, abs(speed) * 3.6,
-			"BENCHMARK %.0f s" % (BENCH_TIME - bench_t) if bench_on else "WASD drive, mouse look (click), B = benchmark"]
+			"BENCHMARK %.0f s" % (BENCH_TIME - bench_t) if bench_on else ("DRONE %.0f m/s, %.0f m over ground, at %.0f, %.0f  |  WASD fly, Space/C up/down, Shift x4, wheel speed, R tank here, F back to tank" % [drone_speed, cam.position.y - height_at(cam.position.x, cam.position.z), cam.position.x, cam.position.z] if drone else "WASD drive, mouse look (click), F drone, B benchmark")]
 
 func _hud() -> void:
 	var cl := CanvasLayer.new(); add_child(cl)
