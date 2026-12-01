@@ -1,0 +1,14 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://world/roads/road.gdshader" id="1_4qytk"]
+[ext_resource type="Texture2D" path="res://world/roads/noise_a.res" id="2_f1je2"]
+[ext_resource type="Texture2D" path="res://world/roads/noise_b.res" id="3_bkc4m"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_4qytk")
+shader_parameter/noise_a = ExtResource("2_f1je2")
+shader_parameter/noise_b = ExtResource("3_bkc4m")
+shader_parameter/asphalt = null
+shader_parameter/packed_snow = null
+shader_parameter/fresh_snow = null

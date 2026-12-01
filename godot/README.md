@@ -68,5 +68,7 @@ Backup fra før endringen ligger lokalt i `godot-port/backups/` (ikke i git). De
 ## Terrengteksturer og veier
 `project/tools/terrain_textures.gd` lager snø- og fjellteksturene på nytt (1024², flere støyskalaer) og slår på Terrain3Ds detiling
 (tilfeldig rotasjon og forskyvning per flis), dobbel skalering for snøen (større mønster på avstand) og makrovariasjon (to store fargetoner).
-`project/tools/roads.gd` gjør brøytede veier og parkeringsplasser til asfalt (tekstur 2, auto-shader av), med pakket snø i kanten og en lav
-brøytekant (0,35 m) rett utenfor; skiløypene er urørt. Alle terrengteksturer må ha samme størrelse (Terrain3D lager én tekstur-array), ellers vises sjakkbrett.
+Veier: `project/tools/road_mesh.gd` lager veiene som egne bånd-mesher langs veilinjene i `data/roads.json` (noden `Roads`, shader
+`world/roads/road.gdshader`: vinterasfalt med hjulspor, snøstripe i midten, brøytede kanter, støy i verdenskoordinater; boligveier og innkjørsler
+snødekte), lagt på terrenghøyden. Terrenget under er vanlig snø, parkeringsplasser er lys pakket snø (tekstur 3). Kjør skriptet på nytt etter
+skulpturering nær veier. (`roads.gd`, som malte asfalt i terrenget, er erstattet.) Alle terrengteksturer må ha samme størrelse (Terrain3D lager én tekstur-array), ellers vises sjakkbrett.
