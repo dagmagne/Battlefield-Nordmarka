@@ -1,18 +1,27 @@
-[gd_scene format=3 uid="uid://5pg5hpdlwp3m"]
+[gd_scene format=3]
 
 [ext_resource type="Texture2D" path="res://terrain_tex/snow_albedo.res" id="1_1gy6y"]
-[ext_resource type="PackedScene" path="res://world/tree_spruce_real_0.tscn" id="1_ynub6"]
+[ext_resource type="PackedScene" path="res://world/trees/spruce_0.scn" id="1_sgus6"]
 [ext_resource type="Texture2D" path="res://terrain_tex/snow_normal.res" id="2_llcby"]
-[ext_resource type="PackedScene" path="res://world/tree_pine_real_1.tscn" id="2_xq2pa"]
-[ext_resource type="PackedScene" path="res://world/tree_birch_real_2.tscn" id="3_4apt5"]
+[ext_resource type="PackedScene" path="res://world/trees/spruce_1.scn" id="2_wr75d"]
+[ext_resource type="PackedScene" path="res://world/trees/spruce_2.scn" id="3_cbtun"]
 [ext_resource type="Texture2D" path="res://terrain_tex/rock_albedo.res" id="3_k6yla"]
-[ext_resource type="PackedScene" path="res://world/tree_pine_real_3.tscn" id="4_gllhr"]
+[ext_resource type="PackedScene" path="res://world/trees/spruce_3.scn" id="4_el8gu"]
 [ext_resource type="Texture2D" path="res://terrain_tex/rock_normal.res" id="4_ib67f"]
-[ext_resource type="PackedScene" path="res://world/tree_pine_real_4.tscn" id="5_5a1pq"]
-[ext_resource type="Script" uid="uid://5w3ekitrl7fi" path="res://world/houses.gd" id="9_gllhr"]
-[ext_resource type="Script" uid="uid://4c2n5tql8xjg" path="res://world/house.gd" id="10_5a1pq"]
+[ext_resource type="PackedScene" path="res://world/trees/pine_0.scn" id="5_a7ox6"]
+[ext_resource type="PackedScene" path="res://world/trees/pine_1.scn" id="6_vhwu5"]
+[ext_resource type="PackedScene" path="res://world/trees/pine_2.scn" id="7_avunr"]
+[ext_resource type="PackedScene" path="res://world/trees/pine_3.scn" id="8_qrrep"]
+[ext_resource type="Script" path="res://world/houses.gd" id="9_gllhr"]
+[ext_resource type="PackedScene" path="res://world/trees/pine_4.scn" id="9_ilp81"]
+[ext_resource type="Script" path="res://world/house.gd" id="10_5a1pq"]
+[ext_resource type="PackedScene" path="res://world/trees/pine_5.scn" id="10_g1lo1"]
+[ext_resource type="PackedScene" path="res://world/trees/birch_0.scn" id="11_r0ymf"]
 [ext_resource type="ArrayMesh" path="res://world/props/Props_103.res" id="12_amxjt"]
+[ext_resource type="PackedScene" path="res://world/trees/birch_1.scn" id="12_pukt8"]
+[ext_resource type="PackedScene" path="res://world/trees/birch_2.scn" id="13_ftvpt"]
 [ext_resource type="Shape3D" path="res://world/props/Props_103_col.res" id="13_oy482"]
+[ext_resource type="PackedScene" path="res://world/trees/birch_3.scn" id="14_lf7ch"]
 [ext_resource type="ArrayMesh" path="res://world/props/Props_119.res" id="14_ti21a"]
 [ext_resource type="Shape3D" path="res://world/props/Props_119_col.res" id="15_nm55d"]
 [ext_resource type="ArrayMesh" path="res://world/props/Props_196.res" id="16_k3l46"]
@@ -259,6 +268,7 @@
 [ext_resource type="Shape3D" path="res://world/props/Props_100_col.res" id="257_cwa0r"]
 [ext_resource type="ArrayMesh" path="res://world/props/Props_35.res" id="258_tcapp"]
 [ext_resource type="Shape3D" path="res://world/props/Props_35_col.res" id="259_ewkri"]
+[ext_resource type="Script" path="res://world/trees/far_trees.gd" id="269_lu4jy"]
 
 [sub_resource type="Terrain3DMaterial" id="Terrain3DMaterial_q3ynf"]
 _shader_parameters = {
@@ -280,69 +290,158 @@ _shader_parameters = {
 world_background = 0
 auto_shader_enabled = true
 
-[sub_resource type="Terrain3DMeshAsset" id="Terrain3DMeshAsset_eigsy"]
-name = "Spruce"
-scene_file = ExtResource("1_ynub6")
+[sub_resource type="Terrain3DMeshAsset" id="Terrain3DMeshAsset_sgus6"]
+name = "Spruce 1"
+scene_file = ExtResource("1_sgus6")
 density = 10.0
-last_lod = 4
-last_shadow_lod = 1
-lod0_range = 90.0
-lod1_range = 260.0
-lod2_range = 650.0
-lod3_range = 1500.0
-lod4_range = 3200.0
+last_lod = 2
+last_shadow_lod = 2
+lod0_range = 80.0
+lod1_range = 180.0
+lod2_range = 340.0
 
-[sub_resource type="Terrain3DMeshAsset" id="Terrain3DMeshAsset_f5t0b"]
-name = "Pine"
+[sub_resource type="Terrain3DMeshAsset" id="Terrain3DMeshAsset_wr75d"]
+name = "Spruce 2"
 id = 1
-scene_file = ExtResource("2_xq2pa")
+scene_file = ExtResource("2_wr75d")
 density = 10.0
-last_lod = 4
-last_shadow_lod = 1
-lod0_range = 90.0
-lod1_range = 260.0
-lod2_range = 650.0
-lod3_range = 1500.0
-lod4_range = 3200.0
+last_lod = 2
+last_shadow_lod = 2
+lod0_range = 80.0
+lod1_range = 180.0
+lod2_range = 340.0
 
-[sub_resource type="Terrain3DMeshAsset" id="Terrain3DMeshAsset_8l5b2"]
-name = "Birch"
+[sub_resource type="Terrain3DMeshAsset" id="Terrain3DMeshAsset_cbtun"]
+name = "Spruce 3"
 id = 2
-scene_file = ExtResource("3_4apt5")
+scene_file = ExtResource("3_cbtun")
 density = 10.0
-last_lod = 4
-last_shadow_lod = 1
-lod0_range = 90.0
-lod1_range = 260.0
-lod2_range = 650.0
-lod3_range = 1500.0
-lod4_range = 3200.0
+last_lod = 2
+last_shadow_lod = 2
+lod0_range = 80.0
+lod1_range = 180.0
+lod2_range = 340.0
 
-[sub_resource type="Terrain3DMeshAsset" id="Terrain3DMeshAsset_psxhg"]
-name = "Pine 3"
+[sub_resource type="Terrain3DMeshAsset" id="Terrain3DMeshAsset_el8gu"]
+name = "Spruce 4"
 id = 3
-scene_file = ExtResource("4_gllhr")
+scene_file = ExtResource("4_el8gu")
 density = 10.0
-last_lod = 4
-last_shadow_lod = 1
-lod0_range = 90.0
-lod1_range = 260.0
-lod2_range = 650.0
-lod3_range = 1500.0
-lod4_range = 3200.0
+last_lod = 2
+last_shadow_lod = 2
+lod0_range = 80.0
+lod1_range = 180.0
+lod2_range = 340.0
 
-[sub_resource type="Terrain3DMeshAsset" id="Terrain3DMeshAsset_2jncx"]
-name = "Pine 4"
+[sub_resource type="Terrain3DMeshAsset" id="Terrain3DMeshAsset_a7ox6"]
+name = "Pine 1"
 id = 4
-scene_file = ExtResource("5_5a1pq")
+scene_file = ExtResource("5_a7ox6")
 density = 10.0
-last_lod = 4
-last_shadow_lod = 1
-lod0_range = 90.0
-lod1_range = 260.0
-lod2_range = 650.0
-lod3_range = 1500.0
-lod4_range = 3200.0
+last_lod = 2
+last_shadow_lod = 2
+lod0_range = 80.0
+lod1_range = 180.0
+lod2_range = 340.0
+
+[sub_resource type="Terrain3DMeshAsset" id="Terrain3DMeshAsset_vhwu5"]
+name = "Pine 2"
+id = 5
+scene_file = ExtResource("6_vhwu5")
+density = 10.0
+last_lod = 2
+last_shadow_lod = 2
+lod0_range = 80.0
+lod1_range = 180.0
+lod2_range = 340.0
+
+[sub_resource type="Terrain3DMeshAsset" id="Terrain3DMeshAsset_avunr"]
+name = "Pine 3"
+id = 6
+scene_file = ExtResource("7_avunr")
+density = 10.0
+last_lod = 2
+last_shadow_lod = 2
+lod0_range = 80.0
+lod1_range = 180.0
+lod2_range = 340.0
+
+[sub_resource type="Terrain3DMeshAsset" id="Terrain3DMeshAsset_qrrep"]
+name = "Pine 4"
+id = 7
+scene_file = ExtResource("8_qrrep")
+density = 10.0
+last_lod = 2
+last_shadow_lod = 2
+lod0_range = 80.0
+lod1_range = 180.0
+lod2_range = 340.0
+
+[sub_resource type="Terrain3DMeshAsset" id="Terrain3DMeshAsset_ilp81"]
+name = "Pine 5"
+id = 8
+scene_file = ExtResource("9_ilp81")
+density = 10.0
+last_lod = 2
+last_shadow_lod = 2
+lod0_range = 80.0
+lod1_range = 180.0
+lod2_range = 340.0
+
+[sub_resource type="Terrain3DMeshAsset" id="Terrain3DMeshAsset_g1lo1"]
+name = "Pine 6"
+id = 9
+scene_file = ExtResource("10_g1lo1")
+density = 10.0
+last_lod = 2
+last_shadow_lod = 2
+lod0_range = 80.0
+lod1_range = 180.0
+lod2_range = 340.0
+
+[sub_resource type="Terrain3DMeshAsset" id="Terrain3DMeshAsset_r0ymf"]
+name = "Birch 1"
+id = 10
+scene_file = ExtResource("11_r0ymf")
+density = 10.0
+last_lod = 2
+last_shadow_lod = 2
+lod0_range = 80.0
+lod1_range = 180.0
+lod2_range = 340.0
+
+[sub_resource type="Terrain3DMeshAsset" id="Terrain3DMeshAsset_pukt8"]
+name = "Birch 2"
+id = 11
+scene_file = ExtResource("12_pukt8")
+density = 10.0
+last_lod = 2
+last_shadow_lod = 2
+lod0_range = 80.0
+lod1_range = 180.0
+lod2_range = 340.0
+
+[sub_resource type="Terrain3DMeshAsset" id="Terrain3DMeshAsset_ftvpt"]
+name = "Birch 3"
+id = 12
+scene_file = ExtResource("13_ftvpt")
+density = 10.0
+last_lod = 2
+last_shadow_lod = 2
+lod0_range = 80.0
+lod1_range = 180.0
+lod2_range = 340.0
+
+[sub_resource type="Terrain3DMeshAsset" id="Terrain3DMeshAsset_lf7ch"]
+name = "Birch 4"
+id = 13
+scene_file = ExtResource("14_lf7ch")
+density = 10.0
+last_lod = 2
+last_shadow_lod = 2
+lod0_range = 80.0
+lod1_range = 180.0
+lod2_range = 340.0
 
 [sub_resource type="Terrain3DTextureAsset" id="Terrain3DTextureAsset_ynub6"]
 name = "snow"
@@ -356,7 +455,7 @@ albedo_texture = ExtResource("3_k6yla")
 normal_texture = ExtResource("4_ib67f")
 
 [sub_resource type="Terrain3DAssets" id="Terrain3DAssets_4apt5"]
-mesh_list = Array[Terrain3DMeshAsset]([SubResource("Terrain3DMeshAsset_eigsy"), SubResource("Terrain3DMeshAsset_f5t0b"), SubResource("Terrain3DMeshAsset_8l5b2"), SubResource("Terrain3DMeshAsset_psxhg"), SubResource("Terrain3DMeshAsset_2jncx")])
+mesh_list = Array[Terrain3DMeshAsset]([SubResource("Terrain3DMeshAsset_sgus6"), SubResource("Terrain3DMeshAsset_wr75d"), SubResource("Terrain3DMeshAsset_cbtun"), SubResource("Terrain3DMeshAsset_el8gu"), SubResource("Terrain3DMeshAsset_a7ox6"), SubResource("Terrain3DMeshAsset_vhwu5"), SubResource("Terrain3DMeshAsset_avunr"), SubResource("Terrain3DMeshAsset_qrrep"), SubResource("Terrain3DMeshAsset_ilp81"), SubResource("Terrain3DMeshAsset_g1lo1"), SubResource("Terrain3DMeshAsset_r0ymf"), SubResource("Terrain3DMeshAsset_pukt8"), SubResource("Terrain3DMeshAsset_ftvpt"), SubResource("Terrain3DMeshAsset_lf7ch")])
 texture_list = Array[Terrain3DTextureAsset]([SubResource("Terrain3DTextureAsset_ynub6"), SubResource("Terrain3DTextureAsset_xq2pa")])
 
 [sub_resource type="CylinderShape3D" id="CylinderShape3D_d3583"]
@@ -38728,3 +38827,7 @@ shape = SubResource("CylinderShape3D_4ak1q")
 [node name="@CollisionShape3D@639" type="CollisionShape3D" parent="Landmarks/Colliders" unique_id=1214220236]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1141.24, 464.4717, -1436.27)
 shape = SubResource("CylinderShape3D_fxkb4")
+
+[node name="FarTrees" type="Node3D" parent="." unique_id=1776471408]
+script = ExtResource("269_lu4jy")
+start_distance = 310.0

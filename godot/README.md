@@ -50,3 +50,16 @@ Gran (asset 0), bjørk (2) og tre furuer fra et sett (1, 3, 4; furuforekomstene 
 `exporter/export.mjs` skriver også `data/props.glb` (spillets buildProps uten husene: hoppbakker, arena, Tryvannstårnet, kapell, Frognerseteren,
 heis, Holmenkollbanen, master, lykter, skilt, steiner) og `data/colliders.json`. `project/tools/add_landmarks.gd` legger dem inn som noden
 `Landmarks` i `terrain3d.tscn`, med kollisjon. Skjermbilde fra et bestemt sted: `-- --shot=fil.png --cam=x,z,høyde,yaw,pitch` (grader).
+
+## Trevarianter fra Blender (2026-12-01, erstatter oppsettet over)
+`tools/blender/build_trees.py` (Blender 5.3, headless) lager varianter av de tre Sketchfab-modellene og skriver dem til `project/world/trees/`:
+4 graner, 6 furuer (seks av trærne i settet) og 4 nakne vinterbjørker. Greiner fjernes, roteres rundt stammen og forlenges, treet vris, bøyes og
+får egen bredde og fargetone (vertexfarger). Bjørkenes løvkort får en generert kvisttekstur (`birch_twig.png`), og snøen på greinene er en shader
+(`snow_bark.gdshader`, `snow` = 0 i `mat_birch_bark_11_0_mat.tres` slår den av). Hver variant har LOD0–2 i én glb, og alle bakes fra tre retninger
+til `impostor_atlas.png`.
+`project/tools/blender_trees.gd` setter dem inn som Terrain3D-asset 0–13 (LOD-grenser 80/180/340 m), beholder trærne som står i instanseren
+(også malte og slettede) og fordeler dem på variantene. Noden `FarTrees` (`world/trees/far_trees.gd`) tegner alle trær lenger unna enn 310 m som
+tre kryssede kort i én MultiMesh per 256 m-rute; den bygges når scenen lastes (ca. 0,2 s). Trykk «Rebuild» på noden etter å ha malt trær i editoren.
+Alt på nytt: lukk editoren og kjør `./rebuild_trees.sh`. Varianter og LOD-oppskrifter står øverst i `build_trees.py`.
+Benchmark 1600x900: Vulkan 249 fps (før 110), OpenGL 294 fps (før 129), 14 M trekanter per bilde (før 32 M).
+Backup fra før endringen ligger lokalt i `godot-port/backups/` (ikke i git). De gamle `world/tree_*_real_*.tscn` og `tools/realistic_trees.gd` brukes ikke lenger.

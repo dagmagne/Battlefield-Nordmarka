@@ -1,0 +1,169 @@
+{
+ "tile": [
+  160,
+  256
+ ],
+ "pad": 4,
+ "atlas": [
+  1024,
+  2048
+ ],
+ "views": 3,
+ "sink": 0.015,
+ "trees": [
+  {
+   "name": "spruce_0",
+   "species": "spruce",
+   "slot": 0,
+   "half_width": 0.17180592596530914,
+   "tris": [
+    7822,
+    1700,
+    321
+   ]
+  },
+  {
+   "name": "spruce_1",
+   "species": "spruce",
+   "slot": 1,
+   "half_width": 0.13211467757821083,
+   "tris": [
+    6696,
+    1463,
+    236
+   ]
+  },
+  {
+   "name": "spruce_2",
+   "species": "spruce",
+   "slot": 2,
+   "half_width": 0.19929517433047295,
+   "tris": [
+    7192,
+    1554,
+    262
+   ]
+  },
+  {
+   "name": "spruce_3",
+   "species": "spruce",
+   "slot": 3,
+   "half_width": 0.17594892591238023,
+   "tris": [
+    5662,
+    1267,
+    311
+   ]
+  },
+  {
+   "name": "pine_0",
+   "species": "pine",
+   "slot": 4,
+   "half_width": 0.3654326891899109,
+   "tris": [
+    2508,
+    613,
+    276
+   ]
+  },
+  {
+   "name": "pine_1",
+   "species": "pine",
+   "slot": 5,
+   "half_width": 0.3870503777265549,
+   "tris": [
+    1749,
+    361,
+    127
+   ]
+  },
+  {
+   "name": "pine_2",
+   "species": "pine",
+   "slot": 6,
+   "half_width": 0.3312601456046105,
+   "tris": [
+    1737,
+    389,
+    211
+   ]
+  },
+  {
+   "name": "pine_3",
+   "species": "pine",
+   "slot": 7,
+   "half_width": 0.3829339608550072,
+   "tris": [
+    1445,
+    436,
+    165
+   ]
+  },
+  {
+   "name": "pine_4",
+   "species": "pine",
+   "slot": 8,
+   "half_width": 0.39643294483423236,
+   "tris": [
+    1622,
+    448,
+    208
+   ]
+  },
+  {
+   "name": "pine_5",
+   "species": "pine",
+   "slot": 9,
+   "half_width": 0.2988652914762497,
+   "tris": [
+    1761,
+    379,
+    129
+   ]
+  },
+  {
+   "name": "birch_0",
+   "species": "birch",
+   "slot": 10,
+   "half_width": 0.3602261206507683,
+   "tris": [
+    7413,
+    1701,
+    645
+   ]
+  },
+  {
+   "name": "birch_1",
+   "species": "birch",
+   "slot": 11,
+   "half_width": 0.29424711138010023,
+   "tris": [
+    4968,
+    1009,
+    345
+   ]
+  },
+  {
+   "name": "birch_2",
+   "species": "birch",
+   "slot": 12,
+   "half_width": 0.385001976788044,
+   "tris": [
+    7413,
+    1600,
+    659
+   ]
+  },
+  {
+   "name": "birch_3",
+   "species": "birch",
+   "slot": 13,
+   "half_width": 0.3779349920153618,
+   "tris": [
+    6031,
+    1216,
+    475
+   ]
+  }
+ ]
+}

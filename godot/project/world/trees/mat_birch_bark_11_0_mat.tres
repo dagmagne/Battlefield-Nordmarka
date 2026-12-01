@@ -1,0 +1,16 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://world/trees/snow_bark.gdshader" id="1_75qce"]
+[ext_resource type="Texture2D" path="res://world/sketchfab/birch_evolveduk/textures/bark11_0Mat_baseColor.png" id="2_bj2xb"]
+[ext_resource type="Texture2D" path="res://world/sketchfab/birch_evolveduk/textures/bark11_0Mat_normal.png" id="3_s3mn0"]
+
+[resource]
+resource_name = "bark11_0Mat"
+render_priority = 0
+shader = ExtResource("1_75qce")
+shader_parameter/albedo_tex = ExtResource("2_bj2xb")
+shader_parameter/normal_tex = ExtResource("3_s3mn0")
+shader_parameter/snow = 1.0
+shader_parameter/snow_color = null
+shader_parameter/snow_from = null
+shader_parameter/snow_soft = null
