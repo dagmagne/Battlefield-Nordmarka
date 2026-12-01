@@ -7,7 +7,10 @@ extends SceneTree
 # Re-run after sculpting near roads (the strips are draped on the height at build time).
 # usage: godot --headless --path godot/project -s res://tools/road_mesh.gd
 
-const ACROSS := [-1.35, -1.08, -0.6, 0.0, 0.6, 1.08, 1.35]
+const ACROSS := [-1.3, -1.08, -0.6, 0.0, 0.6, 1.08, 1.3]
+const SINK := 0.22 # the outermost shoulder vertices sit this far under the terrain: the strip's edge is where it dips under the snow
+const PAD_RING := [0.0, 0.4, 0.75, 1.0]
+const PAD_SEG := 28
 const TILE := 512.0
 
 func _initialize() -> void:
@@ -103,6 +106,8 @@ func _build() -> void:
 		var cls: int = r.cls
 		var cover := 0.0 if cls <= 3 else (0.55 if cls <= 5 else 0.8)
 		var lift := 0.05 + 0.006 * (ri % 7) # small per-road step: overlapping strips at junctions do not flicker
+		var seed := randf()
+		# vertex colour: r snow cover, g per-road seed, a = 1 two lanes (wide roads) or 0 one
 		var mx := 0.0; var mz := 0.0
 		for q in n: mx += P[q * 2]; mz += P[q * 2 + 1]
 		var key := Vector2i(int(floor((mx / n + half) / TILE)), int(floor((mz / n + half) / TILE)))
@@ -121,14 +126,71 @@ func _build() -> void:
 				var p: Vector2 = c + side * float(u) * hw
 				var h: float = d.get_height(Vector3(p.x, 0, p.y))
 				if is_nan(h): h = 0.0
-				st.set_color(Color(cover, randf(), 0.0)); st.set_uv(Vector2(float(u), s)); st.set_uv2(Vector2(s, total - s)); st.set_normal(Vector3.UP)
-				st.add_vertex(Vector3(p.x, h + lift, p.y))
+				st.set_color(Color(cover, seed, 0.0, 1.0 if hw >= 2.6 else 0.0)); st.set_uv(Vector2(float(u), s)); st.set_uv2(Vector2(s, total - s)); st.set_normal(Vector3.UP)
+				st.add_vertex(Vector3(p.x, h + (lift if absf(u) < 1.2 else -SINK), p.y))
 			if q > 0:
 				var k0 := base + (q - 1) * ACROSS.size(); var k1 := base + q * ACROSS.size()
 				for c2 in ACROSS.size() - 1:
 					st.add_index(k0 + c2); st.add_index(k1 + c2); st.add_index(k0 + c2 + 1)
 					st.add_index(k0 + c2 + 1); st.add_index(k1 + c2); st.add_index(k1 + c2 + 1)
 		tiles[key][1] = base + n * ACROSS.size(); nv += n * ACROSS.size()
+	# ---- junction pads: where a road ends on another road, a round plowed patch covers the meeting (rounded corners, no hard seam) ----
+	var grid := {}
+	for ri in R.size():
+		var P: Array = R[ri].pts
+		for q in range(0, P.size() / 2 - 1):
+			var key := Vector2i(int(floor(P[q * 2] / 32.0)), int(floor(P[q * 2 + 1] / 32.0)))
+			if not grid.has(key): grid[key] = []
+			grid[key].append(Vector2i(ri, q))
+	var pads := [] # [centre, radius, cover]
+	for ri in R.size():
+		var r: Dictionary = R[ri]; var P: Array = r.pts; var n := P.size() / 2
+		if n < 2: continue
+		for e in [0, n - 1]:
+			var c := Vector2(P[e * 2], P[e * 2 + 1])
+			var best := INF; var bo := -1
+			var ck := Vector2i(int(floor(c.x / 32.0)), int(floor(c.y / 32.0)))
+			for dj in range(-1, 2):
+				for di in range(-1, 2):
+					for sg in grid.get(ck + Vector2i(di, dj), []):
+						if sg.x == ri: continue
+						var Q: Array = R[sg.x].pts
+						var dd := Geometry2D.get_closest_point_to_segment(c, Vector2(Q[sg.y * 2], Q[sg.y * 2 + 1]), Vector2(Q[sg.y * 2 + 2], Q[sg.y * 2 + 3])).distance_to(c)
+						if dd < best: best = dd; bo = sg.x
+			if bo < 0 or best > float(R[bo].hw) + 2.0: continue
+			var cv := func(cls): return 0.0 if cls <= 3 else (0.55 if cls <= 5 else 0.8)
+			var rad := float(R[bo].hw) + float(r.hw) * 1.2 + 1.5
+			var merged := false
+			for p in pads:
+				if p[0].distance_to(c) < 3.0: p[1] = maxf(p[1], rad); merged = true; break
+			if not merged: pads.append([c, rad, cv.call(r.cls)]) # the pad takes the joining road's surface
+	for p in pads:
+		var c: Vector2 = p[0]; var rad: float = p[1]
+		var key := Vector2i(int(floor((c.x + half) / TILE)), int(floor((c.y + half) / TILE)))
+		if not tiles.has(key):
+			var st0 := SurfaceTool.new(); st0.begin(Mesh.PRIMITIVE_TRIANGLES); tiles[key] = [st0, 0]
+		var st: SurfaceTool = tiles[key][0]; var base: int = tiles[key][1]
+		for ring in PAD_RING.size():
+			var fr: float = PAD_RING[ring]
+			var segs := 1 if ring == 0 else PAD_SEG
+			for k in segs:
+				var a := TAU * k / PAD_SEG
+				var q := c + Vector2(cos(a), sin(a)) * fr * rad
+				var h: float = d.get_height(Vector3(q.x, 0, q.y))
+				if is_nan(h): h = 0.0
+				st.set_color(Color(p[2], 0.0, 1.0)); st.set_uv(Vector2(fr, 0.0)); st.set_uv2(Vector2(99.0, 99.0)); st.set_normal(Vector3.UP)
+				st.add_vertex(Vector3(q.x, h + (0.03 if fr < 0.9 else -SINK), q.y)) # under the strips (lift 0.05+): only the rounded corners show
+		# centre fan, then quads between rings (ring i starts at 1 + (i - 1) * PAD_SEG)
+		for k in PAD_SEG:
+			st.add_index(base); st.add_index(base + 1 + (k + 1) % PAD_SEG); st.add_index(base + 1 + k)
+		for ring in range(1, PAD_RING.size() - 1):
+			var r0 := base + 1 + (ring - 1) * PAD_SEG; var r1 := r0 + PAD_SEG
+			for k in PAD_SEG:
+				var k1 := (k + 1) % PAD_SEG
+				st.add_index(r0 + k); st.add_index(r0 + k1); st.add_index(r1 + k)
+				st.add_index(r0 + k1); st.add_index(r1 + k1); st.add_index(r1 + k)
+		tiles[key][1] = base + 1 + (PAD_RING.size() - 1) * PAD_SEG
+	print("junction pads: ", pads.size())
 	var old := scene.get_node_or_null("Roads")
 	if old: scene.remove_child(old); old.free()
 	var rn := Node3D.new(); rn.name = "Roads"; scene.add_child(rn); rn.owner = scene

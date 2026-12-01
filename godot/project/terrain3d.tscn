@@ -310,12 +310,13 @@
 [ext_resource type="ArrayMesh" path="res://world/roads/roads_4_4.res" id="308_vo5aw"]
 [ext_resource type="ArrayMesh" path="res://world/roads/roads_5_5.res" id="309_8qtia"]
 [ext_resource type="ArrayMesh" path="res://world/roads/roads_6_6.res" id="310_kv8aq"]
+[ext_resource type="ArrayMesh" path="res://world/roads/roads_4_5.res" id="311_6ume7"]
 
-[sub_resource type="Gradient" id="Gradient_l5wql"]
+[sub_resource type="Gradient" id="Gradient_skqt7"]
 offsets = PackedFloat32Array(0.2, 1)
 colors = PackedColorArray(1, 1, 1, 1, 0, 0, 0, 1)
 
-[sub_resource type="FastNoiseLite" id="FastNoiseLite_1gmda"]
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_jx32i"]
 noise_type = 2
 frequency = 0.03
 cellular_jitter = 3.0
@@ -327,9 +328,9 @@ domain_warp_fractal_type = 2
 domain_warp_fractal_lacunarity = 1.5
 domain_warp_fractal_gain = 1.0
 
-[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_1aarg"]
-noise = SubResource("FastNoiseLite_1gmda")
-color_ramp = SubResource("Gradient_l5wql")
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_quf7e"]
+noise = SubResource("FastNoiseLite_jx32i")
+color_ramp = SubResource("Gradient_skqt7")
 seamless = true
 
 [sub_resource type="Terrain3DMaterial" id="Terrain3DMaterial_q3ynf"]
@@ -360,7 +361,7 @@ _shader_parameters = {
 &"noise1_offset": null,
 &"noise1_scale": 0.012,
 &"noise2_scale": 0.035,
-&"noise_texture": SubResource("NoiseTexture2D_1aarg"),
+&"noise_texture": SubResource("NoiseTexture2D_quf7e"),
 &"private": null,
 &"tri_scale_reduction": null
 }
@@ -548,7 +549,7 @@ uv_scale = 0.25
 detiling_rotation = 0.3
 detiling_shift = 0.5
 
-[sub_resource type="Terrain3DTextureAsset" id="Terrain3DTextureAsset_4iuxa"]
+[sub_resource type="Terrain3DTextureAsset" id="Terrain3DTextureAsset_mqoay"]
 name = "packed snow"
 id = 3
 albedo_texture = ExtResource("21_5amrx")
@@ -558,7 +559,7 @@ detiling_shift = 0.5
 
 [sub_resource type="Terrain3DAssets" id="Terrain3DAssets_4apt5"]
 mesh_list = Array[Terrain3DMeshAsset]([SubResource("Terrain3DMeshAsset_sgus6"), SubResource("Terrain3DMeshAsset_wr75d"), SubResource("Terrain3DMeshAsset_cbtun"), SubResource("Terrain3DMeshAsset_el8gu"), SubResource("Terrain3DMeshAsset_a7ox6"), SubResource("Terrain3DMeshAsset_vhwu5"), SubResource("Terrain3DMeshAsset_avunr"), SubResource("Terrain3DMeshAsset_qrrep"), SubResource("Terrain3DMeshAsset_ilp81"), SubResource("Terrain3DMeshAsset_g1lo1"), SubResource("Terrain3DMeshAsset_r0ymf"), SubResource("Terrain3DMeshAsset_pukt8"), SubResource("Terrain3DMeshAsset_ftvpt"), SubResource("Terrain3DMeshAsset_lf7ch")])
-texture_list = Array[Terrain3DTextureAsset]([SubResource("Terrain3DTextureAsset_el8gu"), SubResource("Terrain3DTextureAsset_a7ox6"), SubResource("Terrain3DTextureAsset_vhwu5"), SubResource("Terrain3DTextureAsset_4iuxa")])
+texture_list = Array[Terrain3DTextureAsset]([SubResource("Terrain3DTextureAsset_el8gu"), SubResource("Terrain3DTextureAsset_a7ox6"), SubResource("Terrain3DTextureAsset_vhwu5"), SubResource("Terrain3DTextureAsset_mqoay")])
 
 [sub_resource type="CylinderShape3D" id="CylinderShape3D_d3583"]
 height = 8.0
@@ -38935,184 +38936,189 @@ shape = SubResource("CylinderShape3D_fxkb4")
 script = ExtResource("269_lu4jy")
 start_distance = 310.0
 
-[node name="Roads" type="Node3D" parent="." unique_id=750566259]
+[node name="Roads" type="Node3D" parent="." unique_id=1168006865]
 
-[node name="Roads_2_2" type="MeshInstance3D" parent="Roads" unique_id=1678099460]
+[node name="Roads_2_2" type="MeshInstance3D" parent="Roads" unique_id=671850956]
 material_override = ExtResource("274_skqt7")
 cast_shadow = 0
 mesh = ExtResource("275_jx32i")
 
-[node name="Roads_2_4" type="MeshInstance3D" parent="Roads" unique_id=214267313]
+[node name="Roads_2_4" type="MeshInstance3D" parent="Roads" unique_id=332035829]
 material_override = ExtResource("274_skqt7")
 cast_shadow = 0
 mesh = ExtResource("276_quf7e")
 
-[node name="Roads_3_3" type="MeshInstance3D" parent="Roads" unique_id=1796384059]
+[node name="Roads_3_3" type="MeshInstance3D" parent="Roads" unique_id=515820376]
 material_override = ExtResource("274_skqt7")
 cast_shadow = 0
 mesh = ExtResource("277_mqoay")
 
-[node name="Roads_3_4" type="MeshInstance3D" parent="Roads" unique_id=1339115059]
+[node name="Roads_3_4" type="MeshInstance3D" parent="Roads" unique_id=1817818064]
 material_override = ExtResource("274_skqt7")
 cast_shadow = 0
 mesh = ExtResource("278_3uinh")
 
-[node name="Roads_2_7" type="MeshInstance3D" parent="Roads" unique_id=1936018544]
+[node name="Roads_2_7" type="MeshInstance3D" parent="Roads" unique_id=978843736]
 material_override = ExtResource("274_skqt7")
 cast_shadow = 0
 mesh = ExtResource("279_7tkmq")
 
-[node name="Roads_3_6" type="MeshInstance3D" parent="Roads" unique_id=1286976216]
+[node name="Roads_3_6" type="MeshInstance3D" parent="Roads" unique_id=284075034]
 material_override = ExtResource("274_skqt7")
 cast_shadow = 0
 mesh = ExtResource("280_ae5tk")
 
-[node name="Roads_2_1" type="MeshInstance3D" parent="Roads" unique_id=1093148447]
+[node name="Roads_2_1" type="MeshInstance3D" parent="Roads" unique_id=1363648656]
 material_override = ExtResource("274_skqt7")
 cast_shadow = 0
 mesh = ExtResource("281_nxiug")
 
-[node name="Roads_0_7" type="MeshInstance3D" parent="Roads" unique_id=934607882]
+[node name="Roads_0_7" type="MeshInstance3D" parent="Roads" unique_id=1197865940]
 material_override = ExtResource("274_skqt7")
 cast_shadow = 0
 mesh = ExtResource("282_7l71u")
 
-[node name="Roads_0_5" type="MeshInstance3D" parent="Roads" unique_id=613404507]
+[node name="Roads_0_5" type="MeshInstance3D" parent="Roads" unique_id=1991060376]
 material_override = ExtResource("274_skqt7")
 cast_shadow = 0
 mesh = ExtResource("283_uvt85")
 
-[node name="Roads_4_7" type="MeshInstance3D" parent="Roads" unique_id=1467571836]
+[node name="Roads_4_7" type="MeshInstance3D" parent="Roads" unique_id=1819909352]
 material_override = ExtResource("274_skqt7")
 cast_shadow = 0
 mesh = ExtResource("284_kb35q")
 
-[node name="Roads_3_7" type="MeshInstance3D" parent="Roads" unique_id=46179631]
+[node name="Roads_3_7" type="MeshInstance3D" parent="Roads" unique_id=1555171686]
 material_override = ExtResource("274_skqt7")
 cast_shadow = 0
 mesh = ExtResource("285_phqpr")
 
-[node name="Roads_6_7" type="MeshInstance3D" parent="Roads" unique_id=66772152]
+[node name="Roads_6_7" type="MeshInstance3D" parent="Roads" unique_id=524732715]
 material_override = ExtResource("274_skqt7")
 cast_shadow = 0
 mesh = ExtResource("286_v34nj")
 
-[node name="Roads_5_7" type="MeshInstance3D" parent="Roads" unique_id=1781475659]
+[node name="Roads_5_7" type="MeshInstance3D" parent="Roads" unique_id=1592597030]
 material_override = ExtResource("274_skqt7")
 cast_shadow = 0
 mesh = ExtResource("287_mqd2g")
 
-[node name="Roads_1_4" type="MeshInstance3D" parent="Roads" unique_id=1118643751]
+[node name="Roads_1_4" type="MeshInstance3D" parent="Roads" unique_id=122813003]
 material_override = ExtResource("274_skqt7")
 cast_shadow = 0
 mesh = ExtResource("288_lhpnc")
 
-[node name="Roads_1_6" type="MeshInstance3D" parent="Roads" unique_id=1972983359]
+[node name="Roads_1_6" type="MeshInstance3D" parent="Roads" unique_id=529539613]
 material_override = ExtResource("274_skqt7")
 cast_shadow = 0
 mesh = ExtResource("289_pqekr")
 
-[node name="Roads_0_4" type="MeshInstance3D" parent="Roads" unique_id=1575690402]
+[node name="Roads_0_4" type="MeshInstance3D" parent="Roads" unique_id=1621290863]
 material_override = ExtResource("274_skqt7")
 cast_shadow = 0
 mesh = ExtResource("290_6qyp6")
 
-[node name="Roads_7_7" type="MeshInstance3D" parent="Roads" unique_id=955214113]
+[node name="Roads_7_7" type="MeshInstance3D" parent="Roads" unique_id=138199799]
 material_override = ExtResource("274_skqt7")
 cast_shadow = 0
 mesh = ExtResource("291_cstwi")
 
-[node name="Roads_2_6" type="MeshInstance3D" parent="Roads" unique_id=672479051]
+[node name="Roads_2_6" type="MeshInstance3D" parent="Roads" unique_id=610627074]
 material_override = ExtResource("274_skqt7")
 cast_shadow = 0
 mesh = ExtResource("292_e7agr")
 
-[node name="Roads_1_2" type="MeshInstance3D" parent="Roads" unique_id=1090310476]
+[node name="Roads_1_2" type="MeshInstance3D" parent="Roads" unique_id=20032224]
 material_override = ExtResource("274_skqt7")
 cast_shadow = 0
 mesh = ExtResource("293_6dlw2")
 
-[node name="Roads_4_6" type="MeshInstance3D" parent="Roads" unique_id=887164784]
+[node name="Roads_4_6" type="MeshInstance3D" parent="Roads" unique_id=960669608]
 material_override = ExtResource("274_skqt7")
 cast_shadow = 0
 mesh = ExtResource("294_1mc41")
 
-[node name="Roads_4_3" type="MeshInstance3D" parent="Roads" unique_id=510230461]
+[node name="Roads_4_3" type="MeshInstance3D" parent="Roads" unique_id=1997998272]
 material_override = ExtResource("274_skqt7")
 cast_shadow = 0
 mesh = ExtResource("295_6sq1y")
 
-[node name="Roads_5_6" type="MeshInstance3D" parent="Roads" unique_id=1132633286]
+[node name="Roads_5_6" type="MeshInstance3D" parent="Roads" unique_id=345927225]
 material_override = ExtResource("274_skqt7")
 cast_shadow = 0
 mesh = ExtResource("296_tfn4b")
 
-[node name="Roads_0_6" type="MeshInstance3D" parent="Roads" unique_id=1729421031]
+[node name="Roads_0_6" type="MeshInstance3D" parent="Roads" unique_id=1310390791]
 material_override = ExtResource("274_skqt7")
 cast_shadow = 0
 mesh = ExtResource("297_2qex6")
 
-[node name="Roads_1_7" type="MeshInstance3D" parent="Roads" unique_id=2053473096]
+[node name="Roads_1_7" type="MeshInstance3D" parent="Roads" unique_id=925894410]
 material_override = ExtResource("274_skqt7")
 cast_shadow = 0
 mesh = ExtResource("298_qv1ug")
 
-[node name="Roads_2_3" type="MeshInstance3D" parent="Roads" unique_id=1552915976]
+[node name="Roads_2_3" type="MeshInstance3D" parent="Roads" unique_id=930902709]
 material_override = ExtResource("274_skqt7")
 cast_shadow = 0
 mesh = ExtResource("299_8wvb4")
 
-[node name="Roads_0_3" type="MeshInstance3D" parent="Roads" unique_id=550748637]
+[node name="Roads_0_3" type="MeshInstance3D" parent="Roads" unique_id=1670680761]
 material_override = ExtResource("274_skqt7")
 cast_shadow = 0
 mesh = ExtResource("300_ipsc5")
 
-[node name="Roads_1_5" type="MeshInstance3D" parent="Roads" unique_id=1543978629]
+[node name="Roads_1_5" type="MeshInstance3D" parent="Roads" unique_id=920974643]
 material_override = ExtResource("274_skqt7")
 cast_shadow = 0
 mesh = ExtResource("301_okrm1")
 
-[node name="Roads_1_3" type="MeshInstance3D" parent="Roads" unique_id=804614252]
+[node name="Roads_1_3" type="MeshInstance3D" parent="Roads" unique_id=535939437]
 material_override = ExtResource("274_skqt7")
 cast_shadow = 0
 mesh = ExtResource("302_ta0xm")
 
-[node name="Roads_2_5" type="MeshInstance3D" parent="Roads" unique_id=1755899393]
+[node name="Roads_2_5" type="MeshInstance3D" parent="Roads" unique_id=1816063471]
 material_override = ExtResource("274_skqt7")
 cast_shadow = 0
 mesh = ExtResource("303_svuej")
 
-[node name="Roads_7_6" type="MeshInstance3D" parent="Roads" unique_id=1284475660]
+[node name="Roads_7_6" type="MeshInstance3D" parent="Roads" unique_id=1231708039]
 material_override = ExtResource("274_skqt7")
 cast_shadow = 0
 mesh = ExtResource("304_ko6sf")
 
-[node name="Roads_3_5" type="MeshInstance3D" parent="Roads" unique_id=1674593053]
+[node name="Roads_3_5" type="MeshInstance3D" parent="Roads" unique_id=1616148574]
 material_override = ExtResource("274_skqt7")
 cast_shadow = 0
 mesh = ExtResource("305_7yf4a")
 
-[node name="Roads_0_2" type="MeshInstance3D" parent="Roads" unique_id=1095568843]
+[node name="Roads_0_2" type="MeshInstance3D" parent="Roads" unique_id=1811166725]
 material_override = ExtResource("274_skqt7")
 cast_shadow = 0
 mesh = ExtResource("306_flvv7")
 
-[node name="Roads_3_2" type="MeshInstance3D" parent="Roads" unique_id=2015159965]
+[node name="Roads_3_2" type="MeshInstance3D" parent="Roads" unique_id=886695456]
 material_override = ExtResource("274_skqt7")
 cast_shadow = 0
 mesh = ExtResource("307_4s5nj")
 
-[node name="Roads_4_4" type="MeshInstance3D" parent="Roads" unique_id=319230928]
+[node name="Roads_4_4" type="MeshInstance3D" parent="Roads" unique_id=2130038684]
 material_override = ExtResource("274_skqt7")
 cast_shadow = 0
 mesh = ExtResource("308_vo5aw")
 
-[node name="Roads_5_5" type="MeshInstance3D" parent="Roads" unique_id=609694926]
+[node name="Roads_5_5" type="MeshInstance3D" parent="Roads" unique_id=983396545]
 material_override = ExtResource("274_skqt7")
 cast_shadow = 0
 mesh = ExtResource("309_8qtia")
 
-[node name="Roads_6_6" type="MeshInstance3D" parent="Roads" unique_id=1624392250]
+[node name="Roads_6_6" type="MeshInstance3D" parent="Roads" unique_id=194584282]
 material_override = ExtResource("274_skqt7")
 cast_shadow = 0
 mesh = ExtResource("310_kv8aq")
+
+[node name="Roads_4_5" type="MeshInstance3D" parent="Roads" unique_id=306147504]
+material_override = ExtResource("274_skqt7")
+cast_shadow = 0
+mesh = ExtResource("311_6ume7")
