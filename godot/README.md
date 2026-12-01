@@ -64,3 +64,9 @@ tre kryssede kort i én MultiMesh per 256 m-rute; den bygges når scenen lastes 
 Alt på nytt: lukk editoren og kjør `./rebuild_trees.sh`. Varianter og LOD-oppskrifter står øverst i `build_trees.py`.
 Benchmark 1600x900: Vulkan 249 fps (før 110), OpenGL 294 fps (før 129), 14 M trekanter per bilde (før 32 M).
 Backup fra før endringen ligger lokalt i `godot-port/backups/` (ikke i git). De gamle `world/tree_*_real_*.tscn` og `tools/realistic_trees.gd` brukes ikke lenger.
+
+## Terrengteksturer og veier
+`project/tools/terrain_textures.gd` lager snø- og fjellteksturene på nytt (1024², flere støyskalaer) og slår på Terrain3Ds detiling
+(tilfeldig rotasjon og forskyvning per flis), dobbel skalering for snøen (større mønster på avstand) og makrovariasjon (to store fargetoner).
+`project/tools/roads.gd` gjør brøytede veier og parkeringsplasser til asfalt (tekstur 2, auto-shader av), med pakket snø i kanten og en lav
+brøytekant (0,35 m) rett utenfor; skiløypene er urørt. Alle terrengteksturer må ha samme størrelse (Terrain3D lager én tekstur-array), ellers vises sjakkbrett.
