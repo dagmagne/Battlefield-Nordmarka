@@ -1,17 +1,37 @@
 extends SceneTree
-# Roads as ribbon meshes instead of terrain paint: smooth edges, wheel tracks, a snow crown and plowed shoulders (world/roads/road.gdshader).
-# Each road from data/roads.json (centre line every ~2 m, half width, OSM class) becomes a strip 7 vertices across, out to 1.35 × the
-# half width, draped on the Terrain3D surface; strips are merged into 512 m tiles under a "Roads" node in terrain3d.tscn.
-# The terrain under them goes back to the auto shader (snow); parking lots (in the material raster but not on a road line) get texture 3,
-# light packed snow, so their 2 m steps do not show. The plowed snowbanks from tools/roads.gd stay.
-# Re-run after sculpting near roads (the strips are draped on the height at build time).
+# Roads as ribbon meshes instead of terrain paint (world/roads/road.gdshader).
+# Each road from data/roads.json (centre line every ~2 m, half width, OSM class) becomes one strip, 7 vertices across, reaching SHOULDER
+# metres outside the road edge and draped on the Terrain3D surface. Strips are merged into 512 m tiles under a "Roads" node in
+# terrain3d.tscn. Every tile is drawn twice, alpha blended: first the shoulder layer (packed snow fading softly into the terrain snow),
+# then the road surface on top. All shoulders are drawn before all surfaces, so one road's snow edge never crosses another road.
+# Where a road ends on another road (T junction) it widens into a bell mouth, takes the other road's surface over the last metres and
+# fades out inside it. Where a road continues as another one, both are extended 3 m past the shared point and cross-fade, and width
+# and surface blend over ~14 m. Dead ends fade out.
+# The terrain under the strips is plain snow; parking lots (in the material raster but not on a road line) get texture 3, light packed
+# snow. The plowed snowbanks added to the heights by the first road tool stay.
+# The terrain heights under each road are set to the road's own smoothed profile, level across (a road bed), so the ground never
+# pokes through the strip. Re-run after sculpting near roads (the strips are draped on the height at build time).
 # usage: godot --headless --path godot/project -s res://tools/road_mesh.gd
 
-const ACROSS := [-1.3, -1.08, -0.6, 0.0, 0.6, 1.08, 1.3]
-const SINK := 0.22 # the outermost shoulder vertices sit this far under the terrain: the strip's edge is where it dips under the snow
-const PAD_RING := [0.0, 0.4, 0.75, 1.0]
-const PAD_SEG := 28
+const SHOULDER := 1.8 # metres of snow shoulder outside the road edge
+const LIFT := 0.06
+const BED_FLAT := SHOULDER + 0.4 # the terrain is level with the road this far outside the road edge (the whole strip lies on the bed)
+const BED_EASE := 5.0
+const EXT := 3.0 # continuation ends reach this far past the shared point
 const TILE := 512.0
+
+func _cover(cls: int) -> float: # how snow-covered: main roads bare, residential packed snow with worn tracks, driveways mostly snow
+	return 0.0 if cls <= 3 else (0.55 if cls <= 5 else 0.8)
+
+# Terrain height with bilinear interpolation between the terrain vertices (data.get_height returns the height of the vertex at the
+# lower corner of the cell, without interpolating, so a strip draped with it ends up in 2 m steps and the ground pokes through).
+func _h(d, x: float, z: float, vs: float) -> float:
+	var fx := x / vs; var fz := z / vs
+	var x0 := floorf(fx) * vs + 0.01; var z0 := floorf(fz) * vs + 0.01; fx -= floorf(fx); fz -= floorf(fz)
+	var a: float = d.get_height(Vector3(x0, 0, z0)); var b: float = d.get_height(Vector3(x0 + vs, 0, z0))
+	var c: float = d.get_height(Vector3(x0, 0, z0 + vs)); var e: float = d.get_height(Vector3(x0 + vs, 0, z0 + vs))
+	if is_nan(a) or is_nan(b) or is_nan(c) or is_nan(e): return 0.0 if is_nan(a) else a
+	return lerpf(lerpf(a, b, fx), lerpf(c, e, fx), fz)
 
 func _initialize() -> void:
 	_build.call_deferred()
@@ -28,11 +48,11 @@ func _packed_snow_tex() -> Terrain3DTextureAsset:
 	for y in S:
 		for x in S:
 			var i := y * S + x
-			var v := 0.74 + 0.1 * ad[i] / 255.0 + 0.04 * bd[i] / 255.0
+			var v := 0.79 + 0.05 * ad[i] / 255.0 + 0.02 * bd[i] / 255.0
 			alb.set_pixel(x, y, Color(v, v + 0.01, v + 0.04, 0.5))
 			var hx := (bd[y * S + (x + 1) % S] - bd[y * S + (x + S - 1) % S]) / 255.0
 			var hy := (bd[((y + 1) % S) * S + x] - bd[((y + S - 1) % S) * S + x]) / 255.0
-			var nv := Vector3(-hx * 2.0, -hy * 2.0, 1.0).normalized()
+			var nv := Vector3(-hx * 0.5, -hy * 0.5, 1.0).normalized()
 			nrm.set_pixel(x, y, Color(nv.x * 0.5 + 0.5, nv.y * 0.5 + 0.5, nv.z * 0.5 + 0.5, 0.7))
 	alb.generate_mipmaps(); nrm.generate_mipmaps()
 	ResourceSaver.save(ImageTexture.create_from_image(alb), "res://terrain_tex/packed_albedo.res")
@@ -62,10 +82,127 @@ func _build() -> void:
 	var hn: int = W.hn; var tex: float = W.tex; var half: float = W.half
 	var R: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/roads.json"))
 
+	var vs: float = t.vertex_spacing
+	# ---- how each road end meets the rest: 0 dead end, 1 T junction (ends on another road), 2 continues as another road ----
+	var grid := {}
+	for ri in R.size():
+		var P: Array = R[ri].pts
+		for q in range(0, P.size() / 2 - 1):
+			var key := Vector2i(int(floor(P[q * 2] / 32.0)), int(floor(P[q * 2 + 1] / 32.0)))
+			if not grid.has(key): grid[key] = []
+			grid[key].append(Vector2i(ri, q))
+	var ends := [] # per road: [[kind, other hw, other cover], [same for the far end]]
+	var nt := 0; var nc := 0
+	for ri in R.size():
+		var P: Array = R[ri].pts; var n := P.size() / 2
+		var pair := []
+		for e in [0, n - 1]:
+			var c := Vector2(P[e * 2], P[e * 2 + 1])
+			var best := INF; var bo := -1; var at_end := false
+			var ck := Vector2i(int(floor(c.x / 32.0)), int(floor(c.y / 32.0)))
+			for dj in range(-1, 2):
+				for di in range(-1, 2):
+					for sg in grid.get(ck + Vector2i(di, dj), []):
+						if sg.x == ri: continue
+						var Q: Array = R[sg.x].pts; var qn := Q.size() / 2
+						var dd := Geometry2D.get_closest_point_to_segment(c, Vector2(Q[sg.y * 2], Q[sg.y * 2 + 1]), Vector2(Q[sg.y * 2 + 2], Q[sg.y * 2 + 3])).distance_to(c)
+						if dd < best:
+							best = dd; bo = sg.x
+							at_end = minf(c.distance_to(Vector2(Q[0], Q[1])), c.distance_to(Vector2(Q[qn * 2 - 2], Q[qn * 2 - 1]))) < 2.0
+			if n < 2 or bo < 0 or best > float(R[bo].hw) + 2.0: pair.append([0, 0.0, 0.0])
+			else:
+				pair.append([2 if at_end else 1, float(R[bo].hw), _cover(R[bo].cls)])
+				if at_end: nc += 1
+				else: nt += 1
+		ends.append(pair)
+
+	# ---- rows of every strip: [centre, side, metres from the start, metres to the end, half width, snow cover, junction, fade, height] ----
+	var strips := []
+	for ri in R.size():
+		var r: Dictionary = R[ri]
+		var P: Array = r.pts; var hw: float = r.hw; var n := P.size() / 2
+		if n < 2: strips.append([]); continue
+		var cover := _cover(r.cls)
+		var E: Array = ends[ri]
+		var total := 0.0
+		for q in range(1, n): total += Vector2(P[q * 2], P[q * 2 + 1]).distance_to(Vector2(P[(q - 1) * 2], P[(q - 1) * 2 + 1]))
+		var rows := []
+		var s := 0.0
+		for q in n:
+			var c := Vector2(P[q * 2], P[q * 2 + 1])
+			var a := Vector2(P[max(0, q - 1) * 2], P[max(0, q - 1) * 2 + 1]); var b := Vector2(P[min(n - 1, q + 1) * 2], P[min(n - 1, q + 1) * 2 + 1])
+			var dir := (b - a).normalized(); var side := Vector2(-dir.y, dir.x)
+			if q > 0: s += c.distance_to(Vector2(P[(q - 1) * 2], P[(q - 1) * 2 + 1]))
+			if q == 0 and E[0][0] == 2:
+				for k in [2, 1]: rows.append([c - dir * EXT * 0.5 * k, side, -EXT * 0.5 * k, total + EXT * 0.5 * k])
+			rows.append([c, side, s, total - s])
+			if q == n - 1 and E[1][0] == 2:
+				for k in [1, 2]: rows.append([c + dir * EXT * 0.5 * k, side, total + EXT * 0.5 * k, -EXT * 0.5 * k])
+		var zs := PackedFloat32Array()
+		for row in rows:
+			var w := hw; var cv := cover; var junc := 0.0; var fade := 1.0
+			for e in 2:
+				var dd: float = row[2 + e]; var kind: int = E[e][0]; var ohw: float = E[e][1]; var ocv: float = E[e][2]
+				if kind == 0: fade *= smoothstep(0.0, 4.0, dd)
+				elif kind == 1:
+					var k := 1.0 - smoothstep(ohw + 1.0, ohw + 12.0, dd)
+					cv = lerpf(cv, minf(cover, ocv), k); junc = maxf(junc, k) # a snow road is worn bare where it meets a bare one
+					fade *= smoothstep(0.0, minf(ohw * 0.6, 2.0), dd)
+					var bm := clampf((dd - ohw) / 7.0, 0.0, 1.0)
+					w += minf(3.0, hw * 1.2) * (1.0 - bm) * (1.0 - bm) # bell mouth
+				else:
+					var k := 1.0 - smoothstep(0.0, 14.0, dd)
+					cv = lerpf(cv, (cover + ocv) * 0.5, k); junc = maxf(junc, k * 0.6)
+					w = lerpf(w, (hw + ohw) * 0.5, 1.0 - smoothstep(0.0, 10.0, dd))
+					fade *= clampf(1.0 + dd / EXT, 0.0, 1.0)
+			row.append_array([w, cv, junc, fade])
+			zs.append(_h(d, row[0].x, row[0].y, vs))
+		# the road's own height profile: the terrain along the centre line, smoothed (ends stay put so roads meet at the same height)
+		for it in 6:
+			var z2 := zs.duplicate()
+			for q in range(1, zs.size() - 1): z2[q] = (zs[q - 1] + 2.0 * zs[q] + zs[q + 1]) * 0.25
+			zs = z2
+		for q in rows.size(): rows[q].append(zs[q])
+		strips.append(rows)
+
+	# ---- road bed: the terrain under each road takes the road's profile, level across, and eases back to the ground BED_EASE m outside ----
+	var gn := int(2.0 * half / vs)
+	var sw := PackedFloat32Array(); sw.resize(gn * gn); var swh := PackedFloat32Array(); swh.resize(gn * gn); var mw := PackedFloat32Array(); mw.resize(gn * gn)
+	for rows in strips:
+		for q in range(1, rows.size()):
+			var A: Array = rows[q - 1]; var B: Array = rows[q]
+			var a: Vector2 = A[0]; var b: Vector2 = B[0]
+			var reach: float = maxf(A[4], B[4]) + BED_FLAT + BED_EASE
+			var i0 := int(ceil((minf(a.x, b.x) - reach + half) / vs)); var i1 := int(floor((maxf(a.x, b.x) + reach + half) / vs))
+			var j0 := int(ceil((minf(a.y, b.y) - reach + half) / vs)); var j1 := int(floor((maxf(a.y, b.y) + reach + half) / vs))
+			var ab := b - a; var l2 := maxf(ab.length_squared(), 0.0001)
+			for j in range(max(0, j0), min(gn - 1, j1) + 1):
+				for i in range(max(0, i0), min(gn - 1, i1) + 1):
+					var p := Vector2(i * vs - half, j * vs - half)
+					var u := clampf((p - a).dot(ab) / l2, 0.0, 1.0)
+					var dd := p.distance_to(a + ab * u)
+					var w: float = lerpf(A[4], B[4], u)
+					var k := (1.0 - smoothstep(w + BED_FLAT, w + BED_FLAT + BED_EASE, dd)) * lerpf(A[7], B[7], u) if dd < reach else 0.0
+					if k <= 0.0: continue
+					var gi := j * gn + i
+					sw[gi] += k * k; swh[gi] += k * k * lerpf(A[8], B[8], u); mw[gi] = maxf(mw[gi], k)
+	var nbed := 0
+	for j in gn:
+		for i in gn:
+			var gi := j * gn + i
+			if mw[gi] <= 0.0: continue
+			var p := Vector3(i * vs - half + 0.01, 0.0, j * vs - half + 0.01)
+			var h: float = d.get_height(p)
+			if is_nan(h): continue
+			d.set_height(p, lerpf(h, swh[gi] / sw[gi], mw[gi])); nbed += 1
+			# plain snow on the bed and its side slopes (the auto shader would show rock where the cut is steep)
+			d.set_control_auto(p, false); d.set_control_base_id(p, 0); d.set_control_overlay_id(p, 0); d.set_control_blend(p, 0.0)
+	print("road bed: %d terrain points" % nbed)
+
 	# ---- which material-raster texels lie under a road strip ----
 	var under := PackedByteArray(); under.resize(hn * hn)
 	for r in R:
-		var P: Array = r.pts; var hw: float = r.hw * 1.2
+		var P: Array = r.pts; var hw: float = r.hw + 1.5
 		for q in range(0, P.size() - 2, 2):
 			var a := Vector2(P[q], P[q + 1]); var b := Vector2(P[q + 2], P[q + 3])
 			var i0 := int(floor((min(a.x, b.x) - hw + half) / tex)); var i1 := int(ceil((max(a.x, b.x) + hw + half) / tex))
@@ -85,124 +222,70 @@ func _build() -> void:
 			if g < 166: continue
 			var p := Vector3((i + 0.5) * tex - half, 0.0, (j + 0.5) * tex - half)
 			if under[k]:
-				d.set_control_auto(p, true); d.set_control_base_id(p, 0); d.set_control_overlay_id(p, 0); d.set_control_blend(p, 0.0); nr += 1
+				d.set_control_auto(p, false); d.set_control_base_id(p, 0); d.set_control_overlay_id(p, 0); d.set_control_blend(p, 0.0); nr += 1
 			else:
 				d.set_control_auto(p, false); d.set_control_base_id(p, 3); d.set_control_overlay_id(p, 0)
 				d.set_control_blend(p, clamp((182.0 - g) / 16.0, 0.0, 1.0)); nl += 1
 	d.update_maps(Terrain3DRegion.TYPE_MAX, true, false)
 
 	# ---- ribbon meshes ----
-	var mat := ShaderMaterial.new()
-	mat.shader = load("res://world/roads/road.gdshader")
-	mat.set_shader_parameter("noise_a", _noise_tex(41, 0.01, "res://world/roads/noise_a.res"))
-	mat.set_shader_parameter("noise_b", _noise_tex(43, 0.03, "res://world/roads/noise_b.res"))
-	ResourceSaver.save(mat, "res://world/roads/road_mat.tres"); mat = load("res://world/roads/road_mat.tres")
+	var sh: Shader = load("res://world/roads/road.gdshader")
+	var na := _noise_tex(41, 0.01, "res://world/roads/noise_a.res"); var nb := _noise_tex(43, 0.03, "res://world/roads/noise_b.res")
+	var mats := []
+	for layer in 2:
+		var mm := ShaderMaterial.new(); mm.shader = sh
+		mm.set_shader_parameter("noise_a", na); mm.set_shader_parameter("noise_b", nb); mm.set_shader_parameter("surface", float(layer))
+		mm.render_priority = -2 + layer # before any other transparent thing; shoulders, then surfaces
+		var mp := "res://world/roads/road_mat_%d.tres" % layer
+		ResourceSaver.save(mm, mp); mats.append(load(mp))
 	var tiles := {}
 	var nv := 0
 	for ri in R.size():
 		var r: Dictionary = R[ri]
 		var P: Array = r.pts; var hw: float = r.hw; var n := P.size() / 2
-		if n < 2: continue
-		var cls: int = r.cls
-		var cover := 0.0 if cls <= 3 else (0.55 if cls <= 5 else 0.8)
-		var lift := 0.05 + 0.006 * (ri % 7) # small per-road step: overlapping strips at junctions do not flicker
+		var rows: Array = strips[ri]
+		if rows.is_empty(): continue
 		var seed := randf()
-		# vertex colour: r snow cover, g per-road seed, a = 1 two lanes (wide roads) or 0 one
 		var mx := 0.0; var mz := 0.0
 		for q in n: mx += P[q * 2]; mz += P[q * 2 + 1]
 		var key := Vector2i(int(floor((mx / n + half) / TILE)), int(floor((mz / n + half) / TILE)))
 		if not tiles.has(key):
 			var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); tiles[key] = [st, 0]
 		var st: SurfaceTool = tiles[key][0]; var base: int = tiles[key][1]
-		var total := 0.0
-		for q in range(1, n): total += Vector2(P[q * 2], P[q * 2 + 1]).distance_to(Vector2(P[(q - 1) * 2], P[(q - 1) * 2 + 1]))
-		var s := 0.0
-		for q in n:
-			var c := Vector2(P[q * 2], P[q * 2 + 1])
-			var a := Vector2(P[max(0, q - 1) * 2], P[max(0, q - 1) * 2 + 1]); var b := Vector2(P[min(n - 1, q + 1) * 2], P[min(n - 1, q + 1) * 2 + 1])
-			var dir := (b - a).normalized(); var side := Vector2(-dir.y, dir.x)
-			if q > 0: s += c.distance_to(Vector2(P[(q - 1) * 2], P[(q - 1) * 2 + 1]))
-			for u in ACROSS:
-				var p: Vector2 = c + side * float(u) * hw
-				var h: float = d.get_height(Vector3(p.x, 0, p.y))
-				if is_nan(h): h = 0.0
-				st.set_color(Color(cover, seed, 0.0, 1.0 if hw >= 2.6 else 0.0)); st.set_uv(Vector2(float(u), s)); st.set_uv2(Vector2(s, total - s)); st.set_normal(Vector3.UP)
-				st.add_vertex(Vector3(p.x, h + (lift if absf(u) < 1.2 else -SINK), p.y))
+		for q in rows.size():
+			var row: Array = rows[q]
+			var w: float = row[4]; var cv: float = row[5]; var junc: float = row[6]; var fade: float = row[7]
+			for off in [-(w + SHOULDER), -(w + 0.5), -w * 0.5, 0.0, w * 0.5, w + 0.5, w + SHOULDER]:
+				var p: Vector2 = row[0] + row[1] * float(off)
+				var h := _h(d, p.x, p.y, vs)
+				# UV: metres from the centre line, metres along; UV2: half width here, two lanes; colour: snow cover, per-road seed, junction, end fade
+				st.set_uv(Vector2(float(off), row[2])); st.set_uv2(Vector2(w, 1.0 if hw >= 2.6 else 0.0))
+				st.set_color(Color(cv, seed, junc, fade)); st.set_normal(Vector3.UP)
+				st.add_vertex(Vector3(p.x, h + LIFT, p.y))
 			if q > 0:
-				var k0 := base + (q - 1) * ACROSS.size(); var k1 := base + q * ACROSS.size()
-				for c2 in ACROSS.size() - 1:
+				var k0 := base + (q - 1) * 7; var k1 := base + q * 7
+				for c2 in 6:
 					st.add_index(k0 + c2); st.add_index(k1 + c2); st.add_index(k0 + c2 + 1)
 					st.add_index(k0 + c2 + 1); st.add_index(k1 + c2); st.add_index(k1 + c2 + 1)
-		tiles[key][1] = base + n * ACROSS.size(); nv += n * ACROSS.size()
-	# ---- junction pads: where a road ends on another road, a round plowed patch covers the meeting (rounded corners, no hard seam) ----
-	var grid := {}
-	for ri in R.size():
-		var P: Array = R[ri].pts
-		for q in range(0, P.size() / 2 - 1):
-			var key := Vector2i(int(floor(P[q * 2] / 32.0)), int(floor(P[q * 2 + 1] / 32.0)))
-			if not grid.has(key): grid[key] = []
-			grid[key].append(Vector2i(ri, q))
-	var pads := [] # [centre, radius, cover]
-	for ri in R.size():
-		var r: Dictionary = R[ri]; var P: Array = r.pts; var n := P.size() / 2
-		if n < 2: continue
-		for e in [0, n - 1]:
-			var c := Vector2(P[e * 2], P[e * 2 + 1])
-			var best := INF; var bo := -1
-			var ck := Vector2i(int(floor(c.x / 32.0)), int(floor(c.y / 32.0)))
-			for dj in range(-1, 2):
-				for di in range(-1, 2):
-					for sg in grid.get(ck + Vector2i(di, dj), []):
-						if sg.x == ri: continue
-						var Q: Array = R[sg.x].pts
-						var dd := Geometry2D.get_closest_point_to_segment(c, Vector2(Q[sg.y * 2], Q[sg.y * 2 + 1]), Vector2(Q[sg.y * 2 + 2], Q[sg.y * 2 + 3])).distance_to(c)
-						if dd < best: best = dd; bo = sg.x
-			if bo < 0 or best > float(R[bo].hw) + 2.0: continue
-			var cv := func(cls): return 0.0 if cls <= 3 else (0.55 if cls <= 5 else 0.8)
-			var rad := float(R[bo].hw) + float(r.hw) * 1.2 + 1.5
-			var merged := false
-			for p in pads:
-				if p[0].distance_to(c) < 3.0: p[1] = maxf(p[1], rad); merged = true; break
-			if not merged: pads.append([c, rad, cv.call(r.cls)]) # the pad takes the joining road's surface
-	for p in pads:
-		var c: Vector2 = p[0]; var rad: float = p[1]
-		var key := Vector2i(int(floor((c.x + half) / TILE)), int(floor((c.y + half) / TILE)))
-		if not tiles.has(key):
-			var st0 := SurfaceTool.new(); st0.begin(Mesh.PRIMITIVE_TRIANGLES); tiles[key] = [st0, 0]
-		var st: SurfaceTool = tiles[key][0]; var base: int = tiles[key][1]
-		for ring in PAD_RING.size():
-			var fr: float = PAD_RING[ring]
-			var segs := 1 if ring == 0 else PAD_SEG
-			for k in segs:
-				var a := TAU * k / PAD_SEG
-				var q := c + Vector2(cos(a), sin(a)) * fr * rad
-				var h: float = d.get_height(Vector3(q.x, 0, q.y))
-				if is_nan(h): h = 0.0
-				st.set_color(Color(p[2], 0.0, 1.0)); st.set_uv(Vector2(fr, 0.0)); st.set_uv2(Vector2(99.0, 99.0)); st.set_normal(Vector3.UP)
-				st.add_vertex(Vector3(q.x, h + (0.03 if fr < 0.9 else -SINK), q.y)) # under the strips (lift 0.05+): only the rounded corners show
-		# centre fan, then quads between rings (ring i starts at 1 + (i - 1) * PAD_SEG)
-		for k in PAD_SEG:
-			st.add_index(base); st.add_index(base + 1 + (k + 1) % PAD_SEG); st.add_index(base + 1 + k)
-		for ring in range(1, PAD_RING.size() - 1):
-			var r0 := base + 1 + (ring - 1) * PAD_SEG; var r1 := r0 + PAD_SEG
-			for k in PAD_SEG:
-				var k1 := (k + 1) % PAD_SEG
-				st.add_index(r0 + k); st.add_index(r0 + k1); st.add_index(r1 + k)
-				st.add_index(r0 + k1); st.add_index(r1 + k1); st.add_index(r1 + k)
-		tiles[key][1] = base + 1 + (PAD_RING.size() - 1) * PAD_SEG
-	print("junction pads: ", pads.size())
+		tiles[key][1] = base + rows.size() * 7; nv += rows.size() * 7
+	print("road ends: %d T junctions, %d continuations" % [nt, nc])
 	var old := scene.get_node_or_null("Roads")
 	if old: scene.remove_child(old); old.free()
 	var rn := Node3D.new(); rn.name = "Roads"; scene.add_child(rn); rn.owner = scene
+	var da := DirAccess.open("res://world/roads")
+	for f in da.get_files():
+		if f.begins_with("roads_") and f.ends_with(".res"): da.remove(f)
+	da.remove("road_mat.tres")
 	for key in tiles:
 		var st: SurfaceTool = tiles[key][0]
 		st.generate_normals()
 		var mesh := st.commit()
 		var path := "res://world/roads/roads_%d_%d.res" % [key.x, key.y]
 		ResourceSaver.save(mesh, path)
-		var mi := MeshInstance3D.new(); mi.name = "Roads_%d_%d" % [key.x, key.y]
-		mi.mesh = load(path); mi.material_override = mat; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		rn.add_child(mi); mi.owner = scene
+		for layer in 2:
+			var mi := MeshInstance3D.new(); mi.name = "%s_%d_%d" % ["Surface" if layer == 1 else "Shoulder", key.x, key.y]
+			mi.mesh = load(path); mi.material_override = mats[layer]; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			rn.add_child(mi); mi.owner = scene
 	d.save_directory(t.data_directory)
 	print("roads: %d strips, %d vertices in %d tiles; terrain texels under roads %d, parking %d; %d ms" % [R.size(), nv, tiles.size(), nr, nl, Time.get_ticks_msec() - t0])
 	var ps := PackedScene.new()

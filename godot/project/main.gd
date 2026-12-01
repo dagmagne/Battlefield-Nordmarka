@@ -77,8 +77,13 @@ func _ready() -> void:
 # ---------------------------------------------------------------- data helpers
 func height_at(x: float, z: float) -> float:
 	if t3d: # follows sculpting done in the editor
-		var y: float = t3d.data.get_height(Vector3(x, 0, z))
-		if not is_nan(y): return y
+		# data.get_height gives the vertex at the lower corner of the 2 m cell without interpolating: blend the four corners here
+		var dd = t3d.data; var gx := x / TEX; var gz := z / TEX
+		var x0 := floorf(gx) * TEX + 0.01; var z0 := floorf(gz) * TEX + 0.01; gx -= floorf(gx); gz -= floorf(gz)
+		var a: float = dd.get_height(Vector3(x0, 0, z0)); var b: float = dd.get_height(Vector3(x0 + TEX, 0, z0))
+		var c: float = dd.get_height(Vector3(x0, 0, z0 + TEX)); var e: float = dd.get_height(Vector3(x0 + TEX, 0, z0 + TEX))
+		if not (is_nan(a) or is_nan(b) or is_nan(c) or is_nan(e)): return lerp(lerp(a, b, gx), lerp(c, e, gx), gz)
+		if not is_nan(a): return a
 	var fx: float = clamp((x + HALF) / TEX - 0.5, 0.0, HN - 1.001)
 	var fz: float = clamp((z + HALF) / TEX - 0.5, 0.0, HN - 1.001)
 	var ix := int(fx); var iz := int(fz); fx -= ix; fz -= iz

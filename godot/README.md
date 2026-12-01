@@ -69,6 +69,12 @@ Backup fra før endringen ligger lokalt i `godot-port/backups/` (ikke i git). De
 `project/tools/terrain_textures.gd` lager snø- og fjellteksturene på nytt (1024², flere støyskalaer) og slår på Terrain3Ds detiling
 (tilfeldig rotasjon og forskyvning per flis), dobbel skalering for snøen (større mønster på avstand) og makrovariasjon (to store fargetoner).
 Veier: `project/tools/road_mesh.gd` lager veiene som egne bånd-mesher langs veilinjene i `data/roads.json` (noden `Roads`, shader
-`world/roads/road.gdshader`: vinterasfalt med hjulspor, snøstripe i midten, brøytede kanter, støy i verdenskoordinater; boligveier og innkjørsler
-snødekte), lagt på terrenghøyden. Terrenget under er vanlig snø, parkeringsplasser er lys pakket snø (tekstur 3). Kjør skriptet på nytt etter
+`world/roads/road.gdshader`). Hver rute tegnes to ganger med alfablanding: først skulderen (pakket snø som toner mykt ut i terrengsnøen
+1,8 m utenfor veikanten), så selve veibanen oppå. Hovedveier er bar vinterasfalt uten striper, boligveier og innkjørsler er pakket snø med
+ett par svake hjulspor. Der en vei ender i en annen (T-kryss) vider den seg ut i en traktmunning og tar den andre veiens dekke de siste
+meterne; der en vei fortsetter som en annen, glir bredde og dekke over ~14 m. Blindveier toner ut.
+Skriptet legger også en veiseng i terrenget: høydene under hver vei settes til veiens egen, glattede lengdeprofil (flat på tvers) og
+jevnes ut mot bakken 5 m utenfor, så terrenget aldri stikker opp gjennom veien. Det overskriver altså skulpturering tett på veiene.
+Merk: `Terrain3DData.get_height()` interpolerer ikke mellom terrengpunktene (gir høyden i nedre hjørne av 2 m-ruten); både skriptet og
+`main.gd` (`height_at`) blander derfor de fire hjørnene selv. Parkeringsplasser er lys pakket snø (tekstur 3). Kjør skriptet på nytt etter
 skulpturering nær veier. (`roads.gd`, som malte asfalt i terrenget, er erstattet.) Alle terrengteksturer må ha samme størrelse (Terrain3D lager én tekstur-array), ellers vises sjakkbrett.
